@@ -1,9 +1,13 @@
-export type Expiry = "1h" | "24h" | "7d";
+import type { LinkExpiration } from "./linkr-api";
 
-export const EXPIRY_OPTIONS: { value: Expiry; label: string; ms: number }[] = [
-  { value: "1h", label: "1 hour", ms: 3_600_000 },
-  { value: "24h", label: "24 hours", ms: 86_400_000 },
-  { value: "7d", label: "7 days", ms: 604_800_000 },
+export type Expiry = "instant" | "10s" | "1h" | "24h" | "7d";
+
+export const EXPIRY_OPTIONS: { value: Expiry; label: string; ms: number; expiration: LinkExpiration }[] = [
+  { value: "instant", label: "Instant", ms: 0, expiration: "n/a" },
+  { value: "10s", label: "10 seconds", ms: 10_000, expiration: "10 seconds" },
+  { value: "1h", label: "1 hour", ms: 3_600_000, expiration: "1 hour" },
+  { value: "24h", label: "24 hours", ms: 86_400_000, expiration: "24 hours" },
+  { value: "7d", label: "7 days", ms: 604_800_000, expiration: "7 days" },
 ];
 
 export interface GeneratedLink {

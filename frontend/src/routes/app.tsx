@@ -3,8 +3,10 @@ import { useEffect, useState } from "react";
 import { Check, Clock, Copy, Flame, History, KeyRound, Link2, Loader2, Lock, RotateCcw, ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
 import { SiteHeader } from "@/components/linkr/SiteHeader";
-import { EXPIRY_OPTIONS, loadLast, saveLast, simulateGenerate, timeAgo, type Expiry, type GeneratedLink } from "@/lib/linkr";
+import { EXPIRY_OPTIONS, loadLast, saveLast, timeAgo, type Expiry, type GeneratedLink } from "@/lib/linkr";
 import { cn } from "@/lib/utils";
+import { createLink } from "@/lib/linkr-api";
+import { Button } from "@/components/ui/button";
 
 export const Route = createFileRoute("/app")({
   head: () => ({
@@ -26,6 +28,7 @@ function AppPage() {
   const [message, setMessage] = useState("");
   const [expiry, setExpiry] = useState<Expiry>("24h");
   const [password, setPassword] = useState(false);
+  const [passphrase, setPassphrase] = useState("");
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState<GeneratedLink | null>(null);
   const [last, setLast] = useState<GeneratedLink | null>(null);
@@ -34,11 +37,26 @@ function AppPage() {
   useEffect(() => setLast(loadLast()), []);
 
   async function generate() {
-    if (!message.trim()) return;
+    if (!message.trim() || (password && !passphrase)) return;
+    const opt = EXPIRY_OPTIONS.find((o) => o.value === expiry);
+    if (!opt) return;
     setLoading(true);
     setResult(null);
-    const link = await simulateGenerate(message, expiry, password);
+    let slug: string;
+    try {
+      ({ slug } = await createLink({ message, expiration: opt.expiration, password: password ? passphrase : null }));
+    } catch {
+      setLoading(false);
+      toast.error("Couldn't create the link. Please try again.");
+      return;
+    }
+    const now = Date.now();
+    const link: GeneratedLink = {
+      url: `${window.location.origin}/s/${slug}`,
+      createdAt: now, expiresAt: now + opt.ms, expiry, length: message.length, hasPassword: password,
+    };
     setLoading(false);
+    setPassphrase("");
     setResult(link);
     saveLast(link);
     setLast(link);
@@ -78,23 +96,24 @@ function AppPage() {
             />
             <div className="mt-1 text-right text-xs text-muted-foreground">{message.length}/{MAX}</div>
 
-            <div className="mt-4 grid gap-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end">
+            <div className="mt-4 grid gap-4">
               <div>
                 <span className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground"><Clock className="h-3.5 w-3.5" /> Expires if unopened in</span>
-                <div role="radiogroup" aria-label="Expiration" className="mt-2 inline-flex rounded-full bg-secondary p-1">
+                <div role="radiogroup" aria-label="Expiration" className="mt-2 flex flex-wrap gap-1 rounded-lg bg-secondary p-1">
                   {EXPIRY_OPTIONS.map((o) => (
-                    <button
+                    <Button
                       key={o.value}
+                      variant="ghost"
                       role="radio"
                       aria-checked={expiry === o.value}
                       onClick={() => setExpiry(o.value)}
                       className={cn(
-                        "rounded-full px-4 py-1.5 text-sm font-medium transition-all",
+                        "rounded-md px-3 py-1.5 text-sm font-medium transition-all",
                         expiry === o.value ? "bg-gradient-primary text-primary-foreground shadow-glow" : "text-secondary-foreground hover:text-primary",
                       )}
                     >
                       {o.label}
-                    </button>
+                    </Button>
                   ))}
                 </div>
               </div>
@@ -104,9 +123,20 @@ function AppPage() {
               </label>
             </div>
 
+            {password && (
+              <input
+                type="password"
+                aria-label="Passphrase"
+                value={passphrase}
+                onChange={(e) => setPassphrase(e.target.value)}
+                placeholder="Choose a passphrase to share separately"
+                className="mt-4 w-full rounded-2xl border border-input bg-muted/60 p-3.5 font-mono text-sm outline-hidden focus:border-primary focus:bg-background focus:ring-3 focus:ring-ring/25"
+              />
+            )}
+
             <button
               onClick={generate}
-              disabled={!message.trim() || loading}
+              disabled={!message.trim() || (password && !passphrase) || loading}
               className="mt-6 flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-primary py-3.5 font-semibold text-primary-foreground shadow-elegant transition-all hover:-translate-y-0.5 disabled:translate-y-0 disabled:opacity-50"
             >
               {loading ? <><Loader2 className="h-4 w-4 animate-spin" /> Encrypting…</> : <><Lock className="h-4 w-4" /> Generate secure link</>}
@@ -133,7 +163,7 @@ function AppPage() {
                 </div>
                 <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
                   <span className="inline-flex items-center gap-1"><Flame className="h-3.5 w-3.5" /> Burns after 1 view</span>
-                  <span className="inline-flex items-center gap-1"><Clock className="h-3.5 w-3.5" /> Expires in {EXPIRY_OPTIONS.find((o) => o.value === result.expiry)?.label}</span>
+                  <span className="inline-flex items-center gap-1"><Clock className="h-3.5 w-3.5" /> {result.expiry === "instant" ? "Instant expiration" : `Expires in ${EXPIRY_OPTIONS.find((o) => o.value === result.expiry)?.label}`}</span>
                   {result.hasPassword && <span className="inline-flex items-center gap-1"><KeyRound className="h-3.5 w-3.5" /> Passphrase on</span>}
                 </div>
                 <button onClick={() => setResult(null)} className="mt-4 inline-flex items-center gap-1.5 text-sm font-medium text-primary hover:underline">
@@ -147,7 +177,7 @@ function AppPage() {
         <LastGeneration last={last} />
 
         <p className="mt-10 flex items-center justify-center gap-2 text-xs text-muted-foreground">
-          <ShieldCheck className="h-4 w-4" /> Demo mode — links are simulated and nothing leaves your browser.
+          <ShieldCheck className="h-4 w-4" /> Your link history stays in this browser only.
         </p>
       </main>
     </div>
@@ -187,7 +217,7 @@ function LastGeneration({ last }: { last: GeneratedLink | null }) {
               <p className="mt-1 text-sm text-muted-foreground">
                 Created <strong className="text-foreground">{timeAgo(last.createdAt, now)}</strong> · {new Date(last.createdAt).toLocaleString()}
               </p>
-              <p className="mt-2 truncate rounded-lg bg-muted px-3 py-1.5 font-mono text-xs">{last.url.replace(/#.*/, "#••••••")}</p>
+              <p className="mt-2 truncate rounded-lg bg-muted px-3 py-1.5 font-mono text-xs">{last.url.replace(/[^/]{4}$/, "••••")}</p>
               <p className="mt-2 text-xs text-muted-foreground">
                 {last.length} characters · {last.expiresAt > now ? `expires ${new Date(last.expiresAt).toLocaleString()}` : "expired"}
               </p>
