@@ -20,7 +20,7 @@ describe("Create-link expiration payload", () => {
 
     await createLink({ message: "Private note", expiration: option.expiration, password: null });
 
-    expect(fetchMock).toHaveBeenCalledWith(expect.stringContaining("/create-link/"), expect.objectContaining({
+    expect(fetchMock).toHaveBeenCalledWith("/api/create-link/", expect.objectContaining({
       method: "POST",
       body: JSON.stringify({ message: "Private note", expiration: expected, password: null }),
     }));

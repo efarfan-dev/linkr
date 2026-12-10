@@ -17,9 +17,9 @@ it("uses the returned slug as the identifier for every subsequent API", async ()
   await validatePassword(slug, "test-passphrase");
   await expireMessage(slug);
 
-  expect(fetchMock).toHaveBeenNthCalledWith(2, expect.stringContaining("/reveal-message/returned-link-id"), expect.any(Object));
-  expect(fetchMock).toHaveBeenNthCalledWith(3, expect.stringContaining("/validate-password/returned-link-id"), expect.objectContaining({
+  expect(fetchMock).toHaveBeenNthCalledWith(2, "/api/reveal-message/returned-link-id", expect.any(Object));
+  expect(fetchMock).toHaveBeenNthCalledWith(3, "/api/validate-password/returned-link-id", expect.objectContaining({
     method: "POST", body: JSON.stringify({ password: "test-passphrase" }),
   }));
-  expect(fetchMock).toHaveBeenNthCalledWith(4, expect.stringContaining("/expire-message/returned-link-id"), expect.objectContaining({ method: "POST" }));
+  expect(fetchMock).toHaveBeenNthCalledWith(4, "/api/expire-message/returned-link-id", expect.objectContaining({ method: "POST" }));
 });
