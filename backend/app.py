@@ -39,7 +39,7 @@ async def create_message_link(payload: CreateLink):
     await messages_coll.insert_one(data)
 
     return {
-        "slug": f"/message/{data['link_id']}"
+        "slug": data['link_id']
     }
 
 @app.get("/reveal-message/{link_id}", response_model=RevealMessageResponse)

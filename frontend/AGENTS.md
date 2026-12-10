@@ -32,3 +32,4 @@ use the editor.
 - Backend calls go through src/lib/linkr-api.ts against the user's FastAPI (base URL from VITE_LINKR_API_URL). Open flow at /s/$slug: reveal → if password, validate → show → expire. Last generation stays in localStorage `linkr:last-generation`. Why: user's own API, browser-scoped history.
 - Logo is the inline SVG in src/components/linkr/Logo.tsx, mirrored in public/favicon.svg. Why: crisp flat brand mark that uses theme tokens.
 - Keep expiration payloads and display durations together in EXPIRY_OPTIONS, with the API's expiration union enforced by createLink. Why: selected settings and transmitted values must not diverge.
+- Use the create-link response's slug in the shared URL and all reveal, password-validation, and expiration requests. Why: the backend returns the canonical link identifier.

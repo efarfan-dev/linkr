@@ -16,7 +16,7 @@ export class ApiError extends Error {
   }
 }
 
-export type LinkExpiration = "10 seconds" | "1 hour" | "24 hours" | "7 days" | "n/a";
+export type LinkExpiration = "n/a" | "10 seconds" | "1 hour" | "24 hours" | "7 days";
 
 export const createLink = (body: { message: string; expiration: LinkExpiration; password?: string | null }) =>
   call<{ slug: string }>("/create-link/", { method: "POST", body: JSON.stringify(body) });
